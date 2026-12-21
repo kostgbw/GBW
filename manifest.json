@@ -1,0 +1,16 @@
+{
+  "name": "Kost Griya Bangun Widadi — KosMini",
+  "short_name": "Kost GBW",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F7F8FA",
+  "theme_color": "#1D56B3",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

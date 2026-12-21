@@ -1,9 +1,4 @@
-/**
- * KosMini — Frontend PRODUKSI (Desktop & Mobile) untuk GitHub Pages
- * Tanpa Mode Demo. Semua data langsung membaca & menulis ke Google Sheets via Google Apps Script Web App.
- *
- * Isi URL Web App Google Apps Script kamu di sini (atau lewat tombol "Koneksi API" di aplikasi):
- */
+
 const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyAsNPSOWWayCR_OWb3muq_UJ2vCbQC5awogycDytvOjzQh892-8IMXjMHYcoAmJtyTXQ/exec';
 
 const API_URL_KEY = 'kosmini_api_url';
@@ -24,6 +19,7 @@ const state = {
 };
 
 function rp(n) { return 'Rp' + Number(n || 0).toLocaleString('id-ID'); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function toast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
@@ -63,8 +59,7 @@ function saveApiUrl(e) {
 
 async function callApi(action, ...args) {
   if (!state.apiUrl) {
-    openApiDialog();
-    throw new Error('Silakan isi URL Web App Google Apps Script dulu.');
+    throw new Error('URL API belum diatur. Atur di DEFAULT_API_URL (app.js) atau lewat Panel Super Admin.');
   }
   const res = await fetch(state.apiUrl, {
     method: 'POST',
@@ -119,14 +114,7 @@ function render() {
 // BERANDA PRODUKSI
 // ============================================================
 function renderHome(main) {
-  const setupBanner = !state.apiUrl ? `
-    <div class="setup-banner">
-      <div>
-        <strong>Koneksi backend belum diset</strong>
-        <div class="helper" style="color:#27272A;">Klik tombol di kanan untuk menempelkan URL Web App Google Apps Script produksi Anda.</div>
-      </div>
-      <button type="button" class="btn primary sm" onclick="openApiDialog()">Set Koneksi API</button>
-    </div>` : '';
+  const setupBanner = '';
 
   main.innerHTML = `
     ${setupBanner}
@@ -744,6 +732,13 @@ function renderAdmin(main) {
           <div class="btn-row"><button type="button" class="btn yellow" onclick="adminCreateOwner()">Tambah Kos</button></div>
         </div>
         <div class="card">
+          <h3>Koneksi API Backend (Super Admin)</h3>
+          <p class="helper">Simpan URL Web App Google Apps Script untuk browser ini. Untuk permanen semua pengguna, isi <code>DEFAULT_API_URL</code> di <code>app.js</code>.</p>
+          <label for="admApiUrl">URL Web App Google Apps Script</label>
+          <input id="admApiUrl" type="url" value="${esc(state.apiUrl)}" placeholder="https://script.google.com/macros/s/.../exec">
+          <div class="btn-row"><button type="button" class="btn primary" onclick="saveAdminApiUrl()">Simpan URL API</button></div>
+        </div>
+        <div class="card">
           <h3>Ganti PIN Super Admin</h3>
           <label>PIN Baru (min 6 karakter)</label><input id="newAdmPin" type="password" inputmode="numeric">
           <div class="btn-row"><button type="button" class="btn ghost" onclick="adminChangeOwnPin()">Simpan PIN Baru</button></div>
@@ -793,3 +788,15 @@ async function adminChangeOwnPin() {
 }
 
 render();
+
+function saveAdminApiUrl() {
+  const url = (document.getElementById('admApiUrl').value || '').trim();
+  if (!url.startsWith('https://script.google.com/')) {
+    toast('URL harus diawali https://script.google.com/');
+    return;
+  }
+  state.apiUrl = url;
+  localStorage.setItem(API_URL_KEY, url);
+  updateModeBadge();
+  toast('URL API berhasil disimpan untuk Super Admin.');
+}

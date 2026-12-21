@@ -266,7 +266,7 @@ p { margin: 0 0 12px; max-width: 72ch; }
   cursor: pointer;
   min-height: 112px;
 }
-.role-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--line); }
+
 .role-btn.featured { background: var(--blue); color: #fff; }
 .role-btn.featured .helper { color: #E0ECFF; }
 .role-btn.yellow-card { background: var(--yellow); color: var(--ink); }
@@ -317,7 +317,7 @@ textarea { min-height: 96px; resize: vertical; }
   text-decoration: none;
   white-space: nowrap;
 }
-.btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--line); }
+
 .btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--line); }
 .btn.full { width: 100%; }
 .btn.sm { min-height: 40px; padding: 7px 13px; font-size: 13px; }
@@ -424,4 +424,21 @@ dialog.dialog::backdrop { background: rgba(17, 24, 39, 0.55); }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+
+/* Polish Interaksi (@emil-design-eng) */
+:root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
+.btn, .role-btn {
+  transition: transform 150ms var(--ease-out), box-shadow 150ms var(--ease-out), background-color 150ms ease;
+}
+.btn:active, .role-btn:active {
+  transform: translate(1px, 1px) scale(0.98);
+  box-shadow: 1px 1px 0 var(--line);
+}
+@media (hover: hover) and (pointer: fine) {
+  .role-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--line); }
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--line); }
+}
+.toast {
+  transition: opacity 400ms ease, transform 400ms ease;
 }

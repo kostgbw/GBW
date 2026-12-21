@@ -4,17 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1D56B3">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Kost GBW">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.png" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.png">
   <title>Kost Griya Bangun Widadi — KosMini</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Langsung ke isi utama</a>
 
   <div class="shell">
-    <!-- Sidebar Desktop (>= 960px) -->
     <aside class="sidebar" id="sidebar" aria-label="Menu navigasi">
       <div class="brand-lockup">
         <div class="brand-mark" aria-hidden="true">K</div>
@@ -30,7 +34,6 @@
       </div>
     </aside>
 
-    <!-- Kolom Utama -->
     <div class="main-col">
       <header class="topbar">
         <div class="topbar-info">
@@ -38,7 +41,6 @@
           <div class="topbar-sub" id="topSub">Kelola kos dengan tenang dan jelas</div>
         </div>
         <div class="topbar-actions">
-          <button type="button" class="btn yellow sm" onclick="openApiDialog()">Koneksi API</button>
           <button type="button" class="btn ghost sm mobile-only" onclick="goHome()">Beranda</button>
         </div>
       </header>
@@ -47,29 +49,14 @@
     </div>
   </div>
 
-  <!-- Navigasi Bawah Mobile (< 960px) -->
   <nav class="bottom-nav hidden" id="bottomNav" aria-label="Menu bawah"></nav>
-
-  <!-- Dialog Pengaturan Koneksi API (Produksi <-> Google Apps Script) -->
-  <dialog id="apiDialog" class="dialog">
-    <form method="dialog" class="dialog-body" onsubmit="return saveApiUrl(event)">
-      <h2>Koneksi Backend Google Apps Script</h2>
-      <p class="helper">
-        Masukkan <strong>Web App URL</strong> dari Google Apps Script (<span
-          style="font-family:monospace;">https://script.google.com/macros/s/.../exec</span>) untuk menghubungkan
-        aplikasi ini ke Google Sheets produksi Anda.
-      </p>
-      <label for="apiUrlInput">URL Web App Google Apps Script</label>
-      <input id="apiUrlInput" type="url" required placeholder="https://script.google.com/macros/s/.../exec">
-      <div class="dialog-actions">
-        <button type="button" class="btn ghost" onclick="document.getElementById('apiDialog').close()">Tutup</button>
-        <button type="submit" class="btn primary">Simpan &amp; Hubungkan</button>
-      </div>
-    </form>
-  </dialog>
-
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+  </script>
 </body>
 </html>
