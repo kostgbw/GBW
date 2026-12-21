@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#14532D">
-  <title>KosMini — Kost Griya Bangun Widadi</title>
+  <meta name="theme-color" content="#1D56B3">
+  <title>Kost Griya Bangun Widadi — KosMini</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -18,14 +19,14 @@
       <div class="brand-lockup">
         <div class="brand-mark" aria-hidden="true">K</div>
         <div>
-          <div class="brand-name" id="sideBrand">KosMini</div>
+          <div class="brand-name" id="sideBrand">Kost GBW</div>
           <div class="brand-sub" id="sideSub">Griya Bangun Widadi</div>
         </div>
       </div>
       <nav class="side-nav" id="sideNav"></nav>
       <div class="side-footer">
-        <span class="mode-badge" id="modeBadge">Mode Demo</span>
-        <button type="button" class="btn ghost full" id="btnSwitchRole" onclick="goHome()">Ganti Peran</button>
+        <span class="mode-badge" id="modeBadge">Produksi</span>
+        <button type="button" class="btn ghost full" onclick="goHome()">Ganti Peran</button>
       </div>
     </aside>
 
@@ -33,13 +34,12 @@
     <div class="main-col">
       <header class="topbar">
         <div class="topbar-info">
-          <div class="topbar-title" id="topTitle">KosMini</div>
+          <div class="topbar-title" id="topTitle">Kost Griya Bangun Widadi</div>
           <div class="topbar-sub" id="topSub">Kelola kos dengan tenang dan jelas</div>
         </div>
         <div class="topbar-actions">
-          <span class="mode-badge mobile-only" id="modeBadgeMobile">Mode Demo</span>
-          <button type="button" class="btn ghost sm" onclick="openApiDialog()">Koneksi</button>
-          <button type="button" class="btn ghost sm mobile-only" onclick="goHome()">Ganti</button>
+          <button type="button" class="btn yellow sm" onclick="openApiDialog()">Koneksi API</button>
+          <button type="button" class="btn ghost sm mobile-only" onclick="goHome()">Beranda</button>
         </div>
       </header>
 
@@ -50,20 +50,20 @@
   <!-- Navigasi Bawah Mobile (< 960px) -->
   <nav class="bottom-nav hidden" id="bottomNav" aria-label="Menu bawah"></nav>
 
-  <!-- Dialog Pengaturan Koneksi API (GitHub Pages <-> Google Apps Script) -->
+  <!-- Dialog Pengaturan Koneksi API (Produksi <-> Google Apps Script) -->
   <dialog id="apiDialog" class="dialog">
     <form method="dialog" class="dialog-body" onsubmit="return saveApiUrl(event)">
-      <h2>Hubungkan ke Google Sheets</h2>
+      <h2>Koneksi Backend Google Apps Script</h2>
       <p class="helper">
-        Kosongkan kolom di bawah jika ingin memakai <strong>Mode Demo</strong> (lengkap dengan data penghuni contoh untuk latihan).
-        Isi dengan Web App URL dari Google Apps Script saat sudah siap dipakai sungguhan.
+        Masukkan <strong>Web App URL</strong> dari Google Apps Script (<span
+          style="font-family:monospace;">https://script.google.com/macros/s/.../exec</span>) untuk menghubungkan
+        aplikasi ini ke Google Sheets produksi Anda.
       </p>
       <label for="apiUrlInput">URL Web App Google Apps Script</label>
-      <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+      <input id="apiUrlInput" type="url" required placeholder="https://script.google.com/macros/s/.../exec">
       <div class="dialog-actions">
         <button type="button" class="btn ghost" onclick="document.getElementById('apiDialog').close()">Tutup</button>
-        <button type="button" class="btn secondary" onclick="clearApiUrl()">Pakai Mode Demo</button>
-        <button type="submit" class="btn primary">Simpan URL</button>
+        <button type="submit" class="btn primary">Simpan &amp; Hubungkan</button>
       </div>
     </form>
   </dialog>

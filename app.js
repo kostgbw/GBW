@@ -1,15 +1,15 @@
 /**
- * KosMini — Frontend GitHub Pages (Desktop & Mobile)
- * - Mendukung Mode Live (terhubung ke Web App Google Apps Script via fetch JSON POST)
- * - Mendukung Mode Demo otomatis dengan data penghuni lama realistis (bisa langsung dicoba!)
- * - Tidak ada PIN/password admin atau pemilik yang tertulis di file ini.
+ * KosMini — Frontend PRODUKSI (Desktop & Mobile) untuk GitHub Pages
+ * Tanpa Mode Demo. Semua data langsung membaca & menulis ke Google Sheets via Google Apps Script Web App.
+ *
+ * Isi URL Web App Google Apps Script kamu di sini (atau lewat tombol "Koneksi API" di aplikasi):
  */
+const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyAsNPSOWWayCR_OWb3muq_UJ2vCbQC5awogycDytvOjzQh892-8IMXjMHYcoAmJtyTXQ/exec';
 
 const API_URL_KEY = 'kosmini_api_url';
-const DEMO_KEY = 'kosmini_demo_db_v1';
 
 const state = {
-  apiUrl: localStorage.getItem(API_URL_KEY) || '',
+  apiUrl: localStorage.getItem(API_URL_KEY) || DEFAULT_API_URL,
   role: 'home', // home | public | tenant_login | tenant | owner_login | owner | admin
   kodeKos: localStorage.getItem('kosmini_kode') || 'KOS-01',
   ownerPin: '',
@@ -23,107 +23,21 @@ const state = {
   adminOwners: []
 };
 
-// ============================================================
-// DATA DEMO (Dipakai otomatis jika URL Apps Script belum diisi)
-// ============================================================
-function defaultDemoDb() {
-  const today = new Date();
-  const fmt = d => d.toISOString().slice(0, 10);
-  const plusDays = n => { const d = new Date(today); d.setDate(d.getDate() + n); return fmt(d); };
-
-  const rooms = [];
-  const types = ['Single Bed', 'Single Bed', 'Double Bed', 'Double Bed', 'Triple Bed'];
-  for (let i = 1; i <= 18; i++) {
-    rooms.push({
-      id_kamar: 'KMR-' + String(i).padStart(2, '0'),
-      kode_kos: 'KOS-01',
-      nomor_kamar: i,
-      tipe_kamar: types[(i - 1) % types.length],
-      status: [1, 2, 3, 5, 7, 10].includes(i) ? 'Terisi' : (i === 12 ? 'Perbaikan' : 'Kosong'),
-      wifi_user: 'GriyaWidadi-' + String(i).padStart(2, '0'),
-      wifi_pass: 'widadi' + (1000 + i),
-      catatan: ''
-    });
-  }
-
-  return {
-    owners: [{
-      kode_kos: 'KOS-01',
-      nama_kos: 'Kost Griya Bangun Widadi',
-      alamat: 'Sleman, Yogyakarta',
-      email_pemilik: 'pengelola@griyawidadi.id',
-      nama_bank: 'BCA',
-      no_rekening: '1234567890',
-      atas_nama: 'Pengelola Kost Griya Bangun Widadi',
-      tarif_tamu_malam: 50000,
-      status_aktif: 'Ya',
-      email_reminder_aktif: 'Ya',
-      email_reminder_hari: 7,
-      email_sender_name: 'Kost Griya Bangun Widadi',
-      email_reply_to: 'pengelola@griyawidadi.id',
-      email_subject: 'Pengingat Pembayaran Kos Kamar {{kamar}}',
-      email_template_html: '<p>Halo <b>{{nama}}</b>, sewa kamar <b>{{kamar}}</b> jatuh tempo pada <b>{{jatuh_tempo}}</b> sebesar <b>{{nominal}}</b>. Transfer ke <b>{{bank}}</b> {{rekening}} a.n. {{atas_nama}}.</p>'
-    }],
-    prices: [
-      { kode_kos: 'KOS-01', tipe_kamar: 'Single Bed', harga_3bln: 2100000, harga_6bln: 4000000, harga_1thn: 7800000 },
-      { kode_kos: 'KOS-01', tipe_kamar: 'Double Bed', harga_3bln: 2850000, harga_6bln: 5500000, harga_1thn: 10500000 },
-      { kode_kos: 'KOS-01', tipe_kamar: 'Triple Bed', harga_3bln: 3600000, harga_6bln: 6900000, harga_1thn: 13200000 }
-    ],
-    rooms,
-    tenants: [
-      { id_penghuni: 'T-01', kode_kos: 'KOS-01', id_kamar: 'KMR-01', nomor_kamar: 1, tipe_kamar: 'Single Bed', email: 'nina@contoh.id', nama_lengkap: 'Nina Kartika', no_hp: '081223344551', alamat_asal: 'Purwokerto', file_ktp_url: '', nama_ortu: 'Hendra Wijaya', no_hp_ortu: '081223344500', tgl_masuk: plusDays(-85), sistem_bayar: '3bln', bawa_motor: 'Iya', plat_motor: 'R 4821 AB', locked_price: 2100000, tgl_jatuh_tempo: plusDays(5), status: 'Aktif' },
-      { id_penghuni: 'T-02', kode_kos: 'KOS-01', id_kamar: 'KMR-02', nomor_kamar: 2, tipe_kamar: 'Single Bed', email: 'bagas@contoh.id', nama_lengkap: 'Bagas Pratama', no_hp: '081334455662', alamat_asal: 'Solo', file_ktp_url: '', nama_ortu: 'Siti Aminah', no_hp_ortu: '081334455600', tgl_masuk: plusDays(-185), sistem_bayar: '6bln', bawa_motor: 'Iya', plat_motor: 'AD 2210 XY', locked_price: 4000000, tgl_jatuh_tempo: plusDays(-2), status: 'Aktif' },
-      { id_penghuni: 'T-03', kode_kos: 'KOS-01', id_kamar: 'KMR-03', nomor_kamar: 3, tipe_kamar: 'Double Bed', email: 'dina@contoh.id', nama_lengkap: 'Dina Maharani', no_hp: '085612341234', alamat_asal: 'Bandung', file_ktp_url: '', nama_ortu: 'Dedi Kurnia', no_hp_ortu: '085612341200', tgl_masuk: plusDays(-40), sistem_bayar: '1thn', bawa_motor: 'Tidak', plat_motor: 'Tidak Membawa', locked_price: 10500000, tgl_jatuh_tempo: plusDays(325), status: 'Aktif' },
-      { id_penghuni: 'T-04', kode_kos: 'KOS-01', id_kamar: 'KMR-05', nomor_kamar: 5, tipe_kamar: 'Triple Bed', email: 'raka@contoh.id', nama_lengkap: 'Raka Saputra', no_hp: '082144556677', alamat_asal: 'Semarang', file_ktp_url: '', nama_ortu: 'Bambang S', no_hp_ortu: '082144556600', tgl_masuk: plusDays(-20), sistem_bayar: '3bln', bawa_motor: 'Iya', plat_motor: 'H 5512 ZQ', locked_price: 3600000, tgl_jatuh_tempo: plusDays(70), status: 'Aktif' },
-      { id_penghuni: 'T-05', kode_kos: 'KOS-01', id_kamar: 'KMR-07', nomor_kamar: 7, tipe_kamar: 'Single Bed', email: 'putri@contoh.id', nama_lengkap: 'Putri Handayani', no_hp: '087899887766', alamat_asal: 'Magelang', file_ktp_url: '', nama_ortu: 'Wahyudi', no_hp_ortu: '087899887700', tgl_masuk: plusDays(-3), sistem_bayar: '3bln', bawa_motor: 'Iya', plat_motor: 'AA 3341 KL', locked_price: 2100000, tgl_jatuh_tempo: plusDays(87), status: 'Menunggu ACC' }
-    ],
-    payments: [
-      { id_bayar: 'BYR-01', kode_kos: 'KOS-01', id_penghuni: 'T-01', nomor_kamar: 1, jenis: 'Sewa', nominal: 2100000, periode: '3bln', tgl_bayar: plusDays(-85), status: 'Lunas', bukti_transfer_url: '' },
-      { id_bayar: 'BYR-02', kode_kos: 'KOS-01', id_penghuni: 'T-03', nomor_kamar: 3, jenis: 'Sewa', nominal: 10500000, periode: '1thn', tgl_bayar: plusDays(-40), status: 'Lunas', bukti_transfer_url: '' },
-      { id_bayar: 'BYR-03', kode_kos: 'KOS-01', id_penghuni: 'T-02', nomor_kamar: 2, jenis: 'Sewa', nominal: 4000000, periode: 'Perpanjang 6bln', tgl_bayar: fmt(today), status: 'Menunggu ACC', bukti_transfer_url: '' }
-    ],
-    guests: [
-      { id_tamu: 'TM-01', kode_kos: 'KOS-01', id_penghuni: 'T-01', nomor_kamar: 1, nama_tamu: 'Adik Nina', jumlah_malam: 2, total_biaya: 100000, status_bayar: 'Lunas' }
-    ],
-    expenses: [
-      { id_keluar: 'OUT-01', kode_kos: 'KOS-01', tanggal: plusDays(-10), kategori: 'Listrik & Air', nominal: 1450000, catatan: 'Tagihan bulan berjalan' },
-      { id_keluar: 'OUT-02', kode_kos: 'KOS-01', tanggal: plusDays(-5), kategori: 'WiFi Indihome', nominal: 450000, catatan: 'Paket 100 Mbps' }
-    ],
-    complaints: [
-      { id_keluhan: 'KLH-01', kode_kos: 'KOS-01', id_penghuni: 'T-04', nomor_kamar: 5, pesan: 'Keran wastafel agak menetes', tgl_lapor: plusDays(-2), status: 'Baru' }
-    ]
-  };
-}
-
-function getDemoDb() {
-  const raw = localStorage.getItem(DEMO_KEY);
-  if (!raw) {
-    const db = defaultDemoDb();
-    localStorage.setItem(DEMO_KEY, JSON.stringify(db));
-    return db;
-  }
-  return JSON.parse(raw);
-}
-function saveDemoDb(db) {
-  localStorage.setItem(DEMO_KEY, JSON.stringify(db));
-}
-
-// ============================================================
-// HELPER UMUM & API CLIENT (fetch ke Apps Script / fallback demo)
-// ============================================================
 function rp(n) { return 'Rp' + Number(n || 0).toLocaleString('id-ID'); }
 function toast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.style.display = 'block';
   clearTimeout(window._toastT);
-  window._toastT = setTimeout(() => el.style.display = 'none', 3200);
+  window._toastT = setTimeout(() => el.style.display = 'none', 3500);
 }
 
-function updateModeBadges() {
-  const label = state.apiUrl ? 'Terhubung Sheets' : 'Mode Demo';
-  document.getElementById('modeBadge').textContent = label;
-  document.getElementById('modeBadgeMobile').textContent = label;
+function updateModeBadge() {
+  const b = document.getElementById('modeBadge');
+  if (b) {
+    b.textContent = state.apiUrl ? 'Terhubung Live' : 'Belum Terhubung';
+    b.style.background = state.apiUrl ? 'var(--mint)' : 'var(--yellow)';
+  }
 }
 
 function openApiDialog() {
@@ -134,29 +48,27 @@ function openApiDialog() {
 function saveApiUrl(e) {
   e.preventDefault();
   const url = document.getElementById('apiUrlInput').value.trim();
+  if (!url.startsWith('https://script.google.com/')) {
+    toast('URL harus diawali https://script.google.com/');
+    return false;
+  }
   state.apiUrl = url;
-  if (url) localStorage.setItem(API_URL_KEY, url);
-  else localStorage.removeItem(API_URL_KEY);
+  localStorage.setItem(API_URL_KEY, url);
   document.getElementById('apiDialog').close();
-  updateModeBadges();
-  toast(url ? 'URL Google Apps Script disimpan.' : 'Kembali ke Mode Demo.');
+  updateModeBadge();
+  toast('Berhasil terhubung ke Google Apps Script!');
+  render();
   return false;
 }
 
-function clearApiUrl() {
-  state.apiUrl = '';
-  localStorage.removeItem(API_URL_KEY);
-  document.getElementById('apiUrlInput').value = '';
-  document.getElementById('apiDialog').close();
-  updateModeBadges();
-  toast('Berhasil beralih ke Mode Demo.');
-}
-
 async function callApi(action, ...args) {
-  if (!state.apiUrl) return callDemo(action, args);
+  if (!state.apiUrl) {
+    openApiDialog();
+    throw new Error('Silakan isi URL Web App Google Apps Script dulu.');
+  }
   const res = await fetch(state.apiUrl, {
     method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // hindari preflight CORS di Apps Script
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ action, args })
   });
   const json = await res.json();
@@ -164,138 +76,6 @@ async function callApi(action, ...args) {
   return json.data;
 }
 
-function callDemo(action, args) {
-  const db = getDemoDb();
-  const kode = String(args[0] || state.kodeKos || 'KOS-01').toUpperCase();
-  const owner = db.owners.find(o => o.kode_kos === kode) || db.owners[0];
-
-  if (action === 'apiGetPublicKosData') {
-    if (!owner || owner.status_aktif !== 'Ya') throw new Error('Kode kos tidak ditemukan.');
-    return {
-      kos: owner,
-      prices: db.prices.filter(p => p.kode_kos === owner.kode_kos),
-      rooms: db.rooms.filter(r => r.kode_kos === owner.kode_kos && r.status === 'Kosong')
-    };
-  }
-  if (action === 'apiRegisterTenant') {
-    const p = args[0];
-    const room = db.rooms.find(r => String(r.nomor_kamar) === String(p.nomor_kamar));
-    const pr = db.prices.find(x => x.tipe_kamar === (room ? room.tipe_kamar : 'Single Bed'));
-    const locked = p.sistem_bayar === '6bln' ? pr.harga_6bln : (p.sistem_bayar === '1thn' ? pr.harga_1thn : pr.harga_3bln);
-    db.tenants.unshift({
-      id_penghuni: 'T-' + Date.now(), kode_kos: owner.kode_kos,
-      id_kamar: room.id_kamar, nomor_kamar: room.nomor_kamar, tipe_kamar: room.tipe_kamar,
-      email: p.email, nama_lengkap: p.nama_lengkap, no_hp: p.no_hp, alamat_asal: p.alamat_asal,
-      file_ktp_url: '', nama_ortu: p.nama_ortu, no_hp_ortu: p.no_hp_ortu,
-      tgl_masuk: p.tgl_masuk, sistem_bayar: p.sistem_bayar, bawa_motor: p.bawa_motor,
-      plat_motor: p.bawa_motor === 'Iya' ? (p.plat_motor || '-') : 'Tidak Membawa',
-      locked_price: locked, tgl_jatuh_tempo: p.tgl_masuk, status: 'Menunggu ACC'
-    });
-    saveDemoDb(db);
-    return { ok: true, pesan: 'Mode Demo: pendaftaran masuk ke daftar Menunggu ACC.' };
-  }
-  if (action === 'apiTenantLogin' || action === 'apiGetTenantDashboard') {
-    const t = db.tenants.find(x => x.status === 'Aktif') || db.tenants[0];
-    const room = db.rooms.find(r => r.id_kamar === t.id_kamar) || {};
-    return {
-      kos: owner, tenant: t,
-      wifi: { wifi_user: room.wifi_user || '-', wifi_pass: room.wifi_pass || '-' },
-      payments: db.payments.filter(p => p.id_penghuni === t.id_penghuni),
-      guests: db.guests.filter(g => g.id_penghuni === t.id_penghuni),
-      complaints: db.complaints.filter(c => c.id_penghuni === t.id_penghuni)
-    };
-  }
-  if (action === 'apiUploadPaymentProof') {
-    const p = args[0];
-    const t = db.tenants.find(x => x.id_penghuni === p.id_penghuni);
-    db.payments.unshift({
-      id_bayar: 'BYR-' + Date.now(), kode_kos: owner.kode_kos, id_penghuni: t.id_penghuni,
-      nomor_kamar: t.nomor_kamar, jenis: 'Sewa', nominal: Number(p.nominal),
-      periode: p.periode, tgl_bayar: new Date().toISOString().slice(0, 10), status: 'Menunggu ACC', bukti_transfer_url: ''
-    });
-    saveDemoDb(db);
-    return { ok: true, pesan: 'Mode Demo: bukti transfer dikirim.' };
-  }
-  if (action === 'apiSubmitComplaint') {
-    const p = args[0];
-    const t = db.tenants.find(x => x.id_penghuni === p.id_penghuni);
-    db.complaints.unshift({
-      id_keluhan: 'KLH-' + Date.now(), kode_kos: owner.kode_kos, id_penghuni: t.id_penghuni,
-      nomor_kamar: t.nomor_kamar, pesan: p.pesan, tgl_lapor: new Date().toISOString().slice(0, 10), status: 'Baru'
-    });
-    saveDemoDb(db);
-    return { ok: true, pesan: 'Mode Demo: keluhan terkirim.' };
-  }
-  if (action === 'apiOwnerLogin' || action === 'apiGetOwnerDashboard') {
-    return { owner, prices: db.prices, rooms: db.rooms, tenants: db.tenants, payments: db.payments, guests: db.guests, expenses: db.expenses, complaints: db.complaints };
-  }
-  if (action === 'apiUpdateRoom') {
-    const d = args[2];
-    const r = db.rooms.find(x => x.id_kamar === d.id_kamar);
-    if (r) Object.assign(r, d);
-    saveDemoDb(db);
-    return { ok: true };
-  }
-  if (action === 'apiAccTenant') {
-    const t = db.tenants.find(x => x.id_penghuni === args[2]);
-    const r = t ? db.rooms.find(x => x.id_kamar === t.id_kamar) : null;
-    if (args[3] === 'acc') { t.status = 'Aktif'; if (r) r.status = 'Terisi'; }
-    else { t.status = 'Keluar'; if (r && args[3] === 'checkout') r.status = 'Kosong'; }
-    saveDemoDb(db);
-    return { ok: true };
-  }
-  if (action === 'apiAccPayment') {
-    const p = db.payments.find(x => x.id_bayar === args[2]);
-    if (p) p.status = args[3];
-    saveDemoDb(db);
-    return { ok: true };
-  }
-  if (action === 'apiAddGuestStay') {
-    const d = args[2];
-    const t = db.tenants.find(x => x.id_penghuni === d.id_penghuni);
-    const total = Number(owner.tarif_tamu_malam) * Number(d.jumlah_malam || 1);
-    db.guests.unshift({ id_tamu: 'TM-' + Date.now(), kode_kos: owner.kode_kos, id_penghuni: t.id_penghuni, nomor_kamar: t.nomor_kamar, nama_tamu: d.nama_tamu, jumlah_malam: d.jumlah_malam, total_biaya: total, status_bayar: d.status_bayar });
-    if (d.status_bayar === 'Lunas') db.payments.unshift({ id_bayar: 'BYR-' + Date.now(), kode_kos: owner.kode_kos, id_penghuni: t.id_penghuni, nomor_kamar: t.nomor_kamar, jenis: 'Tamu Menginap', nominal: total, periode: d.nama_tamu, tgl_bayar: new Date().toISOString().slice(0, 10), status: 'Lunas', bukti_transfer_url: '' });
-    saveDemoDb(db);
-    return { ok: true };
-  }
-  if (action === 'apiAddExpense') {
-    const d = args[2];
-    db.expenses.unshift({ id_keluar: 'OUT-' + Date.now(), kode_kos: owner.kode_kos, tanggal: new Date().toISOString().slice(0, 10), kategori: d.kategori, nominal: Number(d.nominal), catatan: d.catatan });
-    saveDemoDb(db);
-    return { ok: true };
-  }
-  if (action === 'apiUpdateOwnerSettings') {
-    Object.assign(owner, args[2]);
-    saveDemoDb(db);
-    return { ok: true };
-  }
-  if (action === 'apiUpdateRoomPrice') {
-    const d = args[2];
-    const pr = db.prices.find(x => x.tipe_kamar === d.tipe_kamar);
-    if (pr) { pr.harga_3bln = Number(d.harga_3bln); pr.harga_6bln = Number(d.harga_6bln); pr.harga_1thn = Number(d.harga_1thn); }
-    saveDemoDb(db);
-    return { ok: true };
-  }
-  if (action === 'apiAdminListOwners') return db.owners;
-  if (action === 'apiAdminToggleOwner') {
-    const o = db.owners.find(x => x.kode_kos === args[1]);
-    if (o) o.status_aktif = args[2];
-    saveDemoDb(db);
-    return { ok: true };
-  }
-  if (action === 'apiAdminCreateOwner') {
-    const d = args[1];
-    db.owners.push({ kode_kos: d.kode_kos.toUpperCase(), nama_kos: d.nama_kos, alamat: d.alamat || '', email_pemilik: d.email_pemilik || '', status_aktif: 'Ya', tarif_tamu_malam: 50000 });
-    saveDemoDb(db);
-    return { ok: true, pesan: 'Mode Demo: pemilik kos ditambahkan.' };
-  }
-  return { ok: true, pesan: 'Mode Demo: aksi berhasil.' };
-}
-
-// ============================================================
-// NAVIGASI & SHELL
-// ============================================================
 function setNav(items, activeKey, handlerName) {
   const side = document.getElementById('sideNav');
   const bot = document.getElementById('bottomNav');
@@ -315,16 +95,16 @@ function setNav(items, activeKey, handlerName) {
 
 function goHome() {
   state.role = 'home';
-  document.getElementById('topTitle').textContent = 'KosMini';
+  document.getElementById('topTitle').textContent = 'Kost Griya Bangun Widadi';
   document.getElementById('topSub').textContent = 'Kelola kos dengan tenang dan jelas';
-  document.getElementById('sideBrand').textContent = 'KosMini';
+  document.getElementById('sideBrand').textContent = 'Kost GBW';
   document.getElementById('sideSub').textContent = 'Griya Bangun Widadi';
   setNav([], '', '');
   render();
 }
 
 function render() {
-  updateModeBadges();
+  updateModeBadge();
   const main = document.getElementById('main-content');
   if (state.role === 'home') return renderHome(main);
   if (state.role === 'public') return renderPublic(main);
@@ -336,36 +116,47 @@ function render() {
 }
 
 // ============================================================
-// BERANDA (Sangat jelas & ramah orang tua)
+// BERANDA PRODUKSI
 // ============================================================
 function renderHome(main) {
+  const setupBanner = !state.apiUrl ? `
+    <div class="setup-banner">
+      <div>
+        <strong>Koneksi backend belum diset</strong>
+        <div class="helper" style="color:#27272A;">Klik tombol di kanan untuk menempelkan URL Web App Google Apps Script produksi Anda.</div>
+      </div>
+      <button type="button" class="btn primary sm" onclick="openApiDialog()">Set Koneksi API</button>
+    </div>` : '';
+
   main.innerHTML = `
-    <div class="card">
-      <h1>Selamat datang di KosMini</h1>
-      <p class="helper">Pilih salah satu menu di bawah sesuai kebutuhan Anda. Ukuran tulisan dan tombol dibuat besar agar nyaman dibuka dari HP maupun komputer.</p>
-      <label for="homeKode">Kode Kos</label>
-      <input id="homeKode" value="${state.kodeKos}" placeholder="Contoh: KOS-01" style="max-width:320px;">
+    ${setupBanner}
+    <div class="card blue-band">
+      <span class="pill warn" style="margin-bottom:10px;">Portal Kos Produksi</span>
+      <h1>Tempat nyaman untuk tinggal, belajar, dan beristirahat.</h1>
+      <p class="helper">Pilih peran di bawah untuk melihat kamar kosong, masuk sebagai penghuni, mengelola kos, atau membuka panel Super Admin.</p>
+      <label for="homeKode" style="color:#fff;">Kode Kos</label>
+      <input id="homeKode" value="${state.kodeKos}" placeholder="Contoh: KOS-01" style="max-width:300px;">
     </div>
 
     <div class="role-grid">
       <button type="button" class="role-btn featured" onclick="openOwnerLogin()">
         <div class="role-btn-title">Pengelola / Pemilik Kos</div>
-        <div class="helper">Cek pemasukan, pengeluaran, kamar, WiFi, ACC pendaftar, dan kirim pengingat.</div>
+        <div class="helper">Kelola pemasukan, pengeluaran, kamar, WiFi, ACC pendaftar, dan pengingat email/WA.</div>
       </button>
 
-      <button type="button" class="role-btn" onclick="openTenantLogin()">
-        <div class="role-btn-title">Penghuni Kos</div>
-        <div class="helper">Lihat jatuh tempo sewa, akun WiFi kamar, upload bukti transfer, dan lapor keluhan.</div>
+      <button type="button" class="role-btn yellow-card" onclick="openPublic()">
+        <div class="role-btn-title">Lihat Kamar Kosong &amp; Daftar</div>
+        <div class="helper">Cek harga 3 tipe kamar (Single, Double, Triple Bed) dan kirim pendaftaran online.</div>
       </button>
 
-      <button type="button" class="role-btn" onclick="openPublic()">
-        <div class="role-btn-title">Lihat Kamar Kosong & Daftar</div>
-        <div class="helper">Calon penghuni bisa melihat harga 3 tipe kamar dan mengisi formulir pendaftaran.</div>
+      <button type="button" class="role-btn mint-card" onclick="openTenantLogin()">
+        <div class="role-btn-title">Login Penghuni Kos</div>
+        <div class="helper">Cek tanggal jatuh tempo, akun WiFi kamar, upload bukti transfer, dan lapor keluhan.</div>
       </button>
 
       <button type="button" class="role-btn" onclick="openAdmin()">
         <div class="role-btn-title">Super Admin</div>
-        <div class="helper">Tambah pemilik kos baru, aktif/nonaktifkan kos, dan reset PIN pengelola dengan aman.</div>
+        <div class="helper">Tambah pemilik kos baru, aktif/nonaktifkan kos, dan reset PIN pengelola.</div>
       </button>
     </div>
   `;
@@ -390,10 +181,13 @@ async function openPublic() {
 
 function renderPublic(main) {
   const { prices, rooms } = state.publicData;
-  const priceGrid = prices.map(p => `
-    <div class="card tight">
-      <h3>${p.tipe_kamar}</h3>
-      <div class="big-number primary">${rp(p.harga_3bln)}</div>
+  const priceGrid = prices.map((p, idx) => `
+    <div class="card tight ${idx === 1 ? 'blue-band' : ''}">
+      <div class="card-head" style="margin-bottom:6px;">
+        <h3 style="margin:0;">${p.tipe_kamar}</h3>
+        ${idx === 1 ? '<span class="pill warn">Populer</span>' : ''}
+      </div>
+      <div class="big-number ${idx === 1 ? '' : 'blue'}" style="${idx === 1 ? 'color:var(--yellow);' : ''}">${rp(p.harga_3bln)}</div>
       <div class="helper">per 3 bulan</div>
       <hr class="divider">
       <div class="helper">6 bulan: <strong>${rp(p.harga_6bln)}</strong></div>
@@ -403,13 +197,13 @@ function renderPublic(main) {
   const roomOpts = rooms.map(r => `<option value="${r.nomor_kamar}">Kamar ${r.nomor_kamar} — ${r.tipe_kamar}</option>`).join('');
 
   main.innerHTML = `
-    <h2>Harga Sewa Berdasarkan Tipe Kamar</h2>
-    <div class="grid-3" style="margin-bottom:20px;">${priceGrid}</div>
+    <h2>Paket Kamar Kos</h2>
+    <div class="grid-3" style="margin-bottom:22px;">${priceGrid}</div>
 
     <div class="card">
       <div class="card-head">
         <h2>Formulir Pendaftaran Penghuni</h2>
-        <span class="pill">${rooms.length} kamar kosong</span>
+        <span class="pill warn">${rooms.length} kamar kosong</span>
       </div>
       <div class="grid-2">
         <div><label for="regKamar">Pilih Kamar Kosong</label><select id="regKamar">${roomOpts}</select></div>
@@ -438,7 +232,7 @@ function renderPublic(main) {
       <label for="regKtp">Foto KTP / SIM (maks 10 MB)</label><input id="regKtp" type="file" accept="image/*,.pdf">
       <label for="regPin">Buat PIN Login (minimal 4 angka)</label><input id="regPin" type="password" inputmode="numeric">
       <div class="btn-row">
-        <button type="button" class="btn primary" onclick="submitRegister()">Kirim Pendaftaran</button>
+        <button type="button" class="btn yellow" onclick="submitRegister()">Kirim Pendaftaran</button>
       </div>
     </div>
   `;
@@ -493,10 +287,10 @@ function renderTenantLogin(main) {
   main.innerHTML = `
     <div class="card" style="max-width:480px;margin:0 auto;">
       <h2>Masuk Penghuni Kos</h2>
-      <p class="helper">${state.apiUrl ? 'Gunakan email dan PIN yang didaftarkan.' : 'Mode Demo: klik langsung tombol Masuk untuk melihat contoh dashboard penghuni.'}</p>
+      <p class="helper">Gunakan email dan PIN yang Anda daftarkan.</p>
       <label for="tKode">Kode Kos</label><input id="tKode" value="${state.kodeKos}">
-      <label for="tEmail">Email</label><input id="tEmail" type="email" value="${state.apiUrl ? '' : 'nina@contoh.id'}">
-      <label for="tPin">PIN</label><input id="tPin" type="password" inputmode="numeric" placeholder="Masukkan PIN Anda">
+      <label for="tEmail">Email</label><input id="tEmail" type="email" placeholder="nama@email.com">
+      <label for="tPin">PIN</label><input id="tPin" type="password" inputmode="numeric" placeholder="Masukkan PIN">
       <div class="btn-row">
         <button type="button" class="btn primary full" onclick="doTenantLogin()">Masuk</button>
       </div>
@@ -541,12 +335,12 @@ function renderTenant(main) {
         <div class="grid-4">
           <div class="card tight"><div class="helper">Nomor Kamar</div><div class="big-number">${t.nomor_kamar}</div></div>
           <div class="card tight"><div class="helper">Jatuh Tempo</div><div class="big-number" style="font-size:18px;">${t.tgl_jatuh_tempo}</div></div>
-          <div class="card tight"><div class="helper">Tarif Sewa</div><div class="big-number primary" style="font-size:18px;">${rp(t.locked_price)}</div></div>
+          <div class="card tight"><div class="helper">Tarif Sewa</div><div class="big-number blue" style="font-size:18px;">${rp(t.locked_price)}</div></div>
           <div class="card tight"><div class="helper">Plat Motor</div><div class="big-number" style="font-size:18px;">${t.plat_motor}</div></div>
         </div>
       </div>
 
-      <div class="card">
+      <div class="card mint-band">
         <h3>Akun WiFi Kamar ${t.nomor_kamar}</h3>
         <div class="grid-2">
           <div class="card tight"><div class="helper">Nama WiFi (User)</div><div class="big-number" style="font-size:19px;">${wifi.wifi_user}</div></div>
@@ -564,9 +358,9 @@ function renderTenant(main) {
   if (state.tenantTab === 'bayar') {
     main.innerHTML = `
       <div class="grid-2">
-        <div class="card">
+        <div class="card blue-band">
           <h3>Rekening Pembayaran</h3>
-          <div class="big-number primary" style="margin:6px 0;">${kos.nama_bank} ${kos.no_rekening}</div>
+          <div class="big-number" style="color:var(--yellow);margin:6px 0;">${kos.nama_bank} ${kos.no_rekening}</div>
           <div class="helper">Atas nama: <strong>${kos.atas_nama}</strong></div>
         </div>
         <div class="card">
@@ -574,7 +368,7 @@ function renderTenant(main) {
           <label for="bNom">Nominal Transfer</label><input id="bNom" type="number" value="${t.locked_price}">
           <label for="bPer">Keterangan</label><input id="bPer" value="Perpanjang ${t.sistem_bayar}">
           <label for="bFile">Foto / PDF Bukti Transfer</label><input id="bFile" type="file" accept="image/*,.pdf">
-          <div class="btn-row"><button type="button" class="btn primary" onclick="submitPayProof()">Kirim Bukti</button></div>
+          <div class="btn-row"><button type="button" class="btn yellow" onclick="submitPayProof()">Kirim Bukti</button></div>
         </div>
       </div>
       <div class="card">
@@ -596,7 +390,7 @@ function renderTenant(main) {
     </div>
     <div class="card">
       <h3>Status Keluhan Saya</h3>
-      ${complaints.map(c => `<div class="list-row"><div><strong>${c.pesan}</strong><div class="helper">${c.tgl_lapor}</div></div><span class="pill">${c.status}</span></div>`).join('') || '<div class="helper">Belum ada keluhan.</div>'}
+      ${complaints.map(c => `<div class="list-row"><div><strong>${c.pesan}</strong><div class="helper">${c.tgl_lapor}</div></div><span class="pill warn">${c.status}</span></div>`).join('') || '<div class="helper">Belum ada keluhan.</div>'}
     </div>`;
 }
 
@@ -641,7 +435,7 @@ function renderOwnerLogin(main) {
   main.innerHTML = `
     <div class="card" style="max-width:480px;margin:0 auto;">
       <h2>Masuk Pengelola / Pemilik Kos</h2>
-      <p class="helper">${state.apiUrl ? 'PIN pemilik tersimpan aman (SHA-256) di Google Sheets dan tidak tertulis di kode.' : 'Mode Demo: Anda bisa langsung klik Masuk untuk mencoba semua fitur dengan data contoh.'}</p>
+      <p class="helper">PIN pemilik tersimpan aman (SHA-256) di Google Sheets dan tidak tertulis di kode.</p>
       <label for="oKode">Kode Kos</label><input id="oKode" value="${state.kodeKos}">
       <label for="oPin">PIN Pengelola</label><input id="oPin" type="password" inputmode="numeric" placeholder="Masukkan PIN pengelola">
       <div class="btn-row">
@@ -694,10 +488,10 @@ function renderOwner(main) {
     const pendingP = d.payments.filter(p => p.status === 'Menunggu ACC').length;
     main.innerHTML = `
       <div class="grid-4" style="margin-bottom:18px;">
-        <div class="card tight"><div class="helper">Pemasukan Lunas</div><div class="big-number primary">${rp(pemasukan)}</div></div>
+        <div class="card tight blue-band"><div class="helper">Pemasukan Lunas</div><div class="big-number" style="color:var(--yellow);">${rp(pemasukan)}</div></div>
         <div class="card tight"><div class="helper">Pengeluaran</div><div class="big-number danger">${rp(pengeluaran)}</div></div>
-        <div class="card tight"><div class="helper">Laba Bersih</div><div class="big-number">${rp(pemasukan - pengeluaran)}</div></div>
-        <div class="card tight"><div class="helper">Kamar Terisi</div><div class="big-number">${terisi} / ${d.rooms.length}</div></div>
+        <div class="card tight mint-band"><div class="helper">Laba Bersih</div><div class="big-number">${rp(pemasukan - pengeluaran)}</div></div>
+        <div class="card tight"><div class="helper">Kamar Terisi</div><div class="big-number blue">${terisi} / ${d.rooms.length}</div></div>
       </div>
 
       <div class="grid-2">
@@ -705,7 +499,7 @@ function renderOwner(main) {
           <h3>Perlu Dicek Hari Ini</h3>
           <div class="list-row"><span>Pendaftar baru menunggu ACC</span><span class="pill warn">${pendingT} orang</span></div>
           <div class="list-row"><span>Bukti bayar menunggu ACC</span><span class="pill warn">${pendingP} transaksi</span></div>
-          <div class="list-row"><span>Keluhan penghuni baru</span><span class="pill">${d.complaints.filter(c=>c.status==='Baru').length} laporan</span></div>
+          <div class="list-row"><span>Keluhan penghuni baru</span><span class="pill blue">${d.complaints.filter(c=>c.status==='Baru').length} laporan</span></div>
         </div>
         <div class="card">
           <h3>Keluhan Terbaru</h3>
@@ -720,7 +514,7 @@ function renderOwner(main) {
       <div class="card tight">
         <div class="card-head">
           <h3>Kamar ${r.nomor_kamar}</h3>
-          <span class="pill ${r.status==='Kosong'?'':(r.status==='Terisi'?'warn':'danger')}">${r.status}</span>
+          <span class="pill ${r.status==='Kosong'?'':(r.status==='Terisi'?'blue':'warn')}">${r.status}</span>
         </div>
         <label>Tipe</label>
         <select id="rt_${r.id_kamar}">${['Single Bed','Double Bed','Triple Bed'].map(tp => `<option ${r.tipe_kamar===tp?'selected':''}>${tp}</option>`).join('')}</select>
@@ -728,7 +522,7 @@ function renderOwner(main) {
         <select id="rs_${r.id_kamar}">${['Kosong','Terisi','Perbaikan'].map(st => `<option ${r.status===st?'selected':''}>${st}</option>`).join('')}</select>
         <label>WiFi User</label><input id="wu_${r.id_kamar}" value="${r.wifi_user}">
         <label>WiFi Password</label><input id="wp_${r.id_kamar}" value="${r.wifi_pass}">
-        <div class="btn-row"><button type="button" class="btn secondary sm full" onclick="saveRoom('${r.id_kamar}')">Simpan Kamar</button></div>
+        <div class="btn-row"><button type="button" class="btn yellow sm full" onclick="saveRoom('${r.id_kamar}')">Simpan Kamar</button></div>
       </div>`).join('')}</div>`;
     return;
   }
@@ -750,12 +544,12 @@ function renderOwner(main) {
           ${t.status==='Menunggu ACC' ? `<button type="button" class="btn primary sm" onclick="accTenant('${t.id_penghuni}','acc')">ACC Penghuni</button><button type="button" class="btn danger sm" onclick="accTenant('${t.id_penghuni}','tolak')">Tolak</button>` : ''}
           ${t.status==='Aktif' ? `
             <a class="btn secondary sm" href="https://wa.me/${hpClean}?text=${waText}" target="_blank" rel="noopener">Kirim WA</a>
-            <button type="button" class="btn secondary sm" onclick="manualEmail('${t.id_penghuni}')">Kirim Email</button>
+            <button type="button" class="btn yellow sm" onclick="manualEmail('${t.id_penghuni}')">Kirim Email</button>
             <button type="button" class="btn ghost sm" onclick="resetPinPrompt('${t.id_penghuni}')">Reset PIN</button>
             <button type="button" class="btn danger sm" onclick="accTenant('${t.id_penghuni}','checkout')">Check-out</button>` : ''}
         </div>
       </div>`;
-    }).join('')}</div>`;
+    }).join('') || '<div class="card helper">Belum ada penghuni terdaftar.</div>'}</div>`;
     return;
   }
 
@@ -771,7 +565,7 @@ function renderOwner(main) {
             <div><label>Jumlah Malam</label><input id="gMalam" type="number" value="1" min="1"></div>
             <div><label>Status Bayar</label><select id="gStatus"><option value="Lunas">Lunas</option><option value="Belum Bayar">Belum Bayar</option></select></div>
           </div>
-          <div class="btn-row"><button type="button" class="btn primary" onclick="addGuest()">Simpan Tamu</button></div>
+          <div class="btn-row"><button type="button" class="btn yellow" onclick="addGuest()">Simpan Tamu</button></div>
         </div>
         <div class="card">
           <h3>Catat Pengeluaran Operasional</h3>
@@ -785,12 +579,12 @@ function renderOwner(main) {
       <div class="card">
         <h3>Konfirmasi Pembayaran Masuk</h3>
         ${d.payments.map(p => `<div class="list-row">
-          <div><strong>Kamar ${p.nomor_kamar} — ${rp(p.nominal)}</strong><div class="helper">${p.jenis} (${p.periode}) — ${p.tgl_bayar}</div></div>
+          <div><strong>Kamar ${p.nomor_kamar} — ${rp(p.nominal)}</strong><div class="helper">${p.jenis} (${p.periode}) — ${p.tgl_bayar} ${p.bukti_transfer_url ? `· <a href="${p.bukti_transfer_url}" target="_blank" rel="noopener">Lihat Bukti</a>` : ''}</div></div>
           <div class="btn-row" style="margin-top:0;">
             <span class="pill ${p.status==='Lunas'?'':'warn'}">${p.status}</span>
             ${p.status==='Menunggu ACC' ? `<button type="button" class="btn primary sm" onclick="accPayment('${p.id_bayar}','Lunas')">ACC Lunas</button>` : ''}
           </div>
-        </div>`).join('')}
+        </div>`).join('') || '<div class="helper">Belum ada transaksi pembayaran.</div>'}
       </div>`;
     return;
   }
@@ -798,7 +592,7 @@ function renderOwner(main) {
   main.innerHTML = `
     <div class="grid-2">
       <div class="card">
-        <h3>Pengaturan Kos & Rekening</h3>
+        <h3>Pengaturan Kos &amp; Rekening</h3>
         <label>Nama Kos</label><input id="sNama" value="${o.nama_kos}">
         <label>Alamat</label><input id="sAlamat" value="${o.alamat}">
         <div class="grid-2">
@@ -816,16 +610,16 @@ function renderOwner(main) {
         <label>Isi Email (HTML)</label><textarea id="sEmTpl">${o.email_template_html}</textarea>
         <div class="btn-row">
           <button type="button" class="btn primary" onclick="saveSettings()">Simpan Pengaturan</button>
-          <button type="button" class="btn secondary" onclick="testEmail()">Tes Kirim Email</button>
+          <button type="button" class="btn yellow" onclick="testEmail()">Tes Kirim Email</button>
         </div>
       </div>
 
       <div>
         <div class="card">
           <h3>Penyesuaian Harga Kamar (Inflasi)</h3>
-          <p class="helper">Hanya berlaku untuk pendaftar baru & perpanjangan berikutnya.</p>
+          <p class="helper">Hanya berlaku untuk pendaftar baru &amp; perpanjangan berikutnya.</p>
           ${d.prices.map(p => `
-            <div style="border-top:1px solid var(--line);padding:12px 0;">
+            <div style="border-top:1.5px solid var(--line-soft);padding:12px 0;">
               <strong>${p.tipe_kamar}</strong>
               <div class="grid-3" style="margin-top:6px;">
                 <div><label>3 Bln</label><input id="p3_${p.tipe_kamar}" type="number" value="${p.harga_3bln}"></div>
@@ -847,14 +641,16 @@ function renderOwner(main) {
 }
 
 async function saveRoom(id) {
-  await callApi('apiUpdateRoom', state.kodeKos, state.ownerPin, {
-    id_kamar: id, tipe_kamar: document.getElementById('rt_' + id).value, status: document.getElementById('rs_' + id).value,
-    wifi_user: document.getElementById('wu_' + id).value, wifi_pass: document.getElementById('wp_' + id).value
-  });
-  toast('Kamar diperbarui.'); refreshOwner();
+  try {
+    await callApi('apiUpdateRoom', state.kodeKos, state.ownerPin, {
+      id_kamar: id, tipe_kamar: document.getElementById('rt_' + id).value, status: document.getElementById('rs_' + id).value,
+      wifi_user: document.getElementById('wu_' + id).value, wifi_pass: document.getElementById('wp_' + id).value
+    });
+    toast('Kamar diperbarui.'); refreshOwner();
+  } catch (e) { toast(e.message); }
 }
-async function accTenant(id, act) { await callApi('apiAccTenant', state.kodeKos, state.ownerPin, id, act); toast('Status penghuni diperbarui.'); refreshOwner(); }
-async function accPayment(id, st) { await callApi('apiAccPayment', state.kodeKos, state.ownerPin, id, st); toast('Pembayaran diperbarui.'); refreshOwner(); }
+async function accTenant(id, act) { try { await callApi('apiAccTenant', state.kodeKos, state.ownerPin, id, act); toast('Status penghuni diperbarui.'); refreshOwner(); } catch (e) { toast(e.message); } }
+async function accPayment(id, st) { try { await callApi('apiAccPayment', state.kodeKos, state.ownerPin, id, st); toast('Pembayaran diperbarui.'); refreshOwner(); } catch (e) { toast(e.message); } }
 async function resetPinPrompt(id) {
   const np = prompt('Masukkan PIN baru untuk penghuni (min 4 karakter):');
   if (!np) return;
@@ -862,35 +658,43 @@ async function resetPinPrompt(id) {
 }
 async function manualEmail(id) { try { const r = await callApi('apiSendManualEmail', state.kodeKos, state.ownerPin, id); toast(r.pesan); } catch (e) { toast(e.message); } }
 async function addGuest() {
-  await callApi('apiAddGuestStay', state.kodeKos, state.ownerPin, {
-    id_penghuni: document.getElementById('gTenant').value, nama_tamu: document.getElementById('gNama').value,
-    jumlah_malam: document.getElementById('gMalam').value, status_bayar: document.getElementById('gStatus').value
-  });
-  toast('Tamu menginap dicatat.'); refreshOwner();
+  try {
+    await callApi('apiAddGuestStay', state.kodeKos, state.ownerPin, {
+      id_penghuni: document.getElementById('gTenant').value, nama_tamu: document.getElementById('gNama').value,
+      jumlah_malam: document.getElementById('gMalam').value, status_bayar: document.getElementById('gStatus').value
+    });
+    toast('Tamu menginap dicatat.'); refreshOwner();
+  } catch (e) { toast(e.message); }
 }
 async function addExpense() {
-  await callApi('apiAddExpense', state.kodeKos, state.ownerPin, {
-    kategori: document.getElementById('eKat').value, nominal: document.getElementById('eNom').value, catatan: document.getElementById('eCat').value
-  });
-  toast('Pengeluaran dicatat.'); refreshOwner();
+  try {
+    await callApi('apiAddExpense', state.kodeKos, state.ownerPin, {
+      kategori: document.getElementById('eKat').value, nominal: document.getElementById('eNom').value, catatan: document.getElementById('eCat').value
+    });
+    toast('Pengeluaran dicatat.'); refreshOwner();
+  } catch (e) { toast(e.message); }
 }
 async function saveSettings() {
-  await callApi('apiUpdateOwnerSettings', state.kodeKos, state.ownerPin, {
-    nama_kos: document.getElementById('sNama').value, alamat: document.getElementById('sAlamat').value,
-    nama_bank: document.getElementById('sBank').value, no_rekening: document.getElementById('sRek').value,
-    atas_nama: document.getElementById('sAn').value, tarif_tamu_malam: document.getElementById('sTamu').value,
-    email_reminder_aktif: document.getElementById('sEmOn').value, email_reminder_hari: document.getElementById('sEmHari').value,
-    email_subject: document.getElementById('sEmSubj').value, email_template_html: document.getElementById('sEmTpl').value
-  });
-  toast('Pengaturan disimpan.'); refreshOwner();
+  try {
+    await callApi('apiUpdateOwnerSettings', state.kodeKos, state.ownerPin, {
+      nama_kos: document.getElementById('sNama').value, alamat: document.getElementById('sAlamat').value,
+      nama_bank: document.getElementById('sBank').value, no_rekening: document.getElementById('sRek').value,
+      atas_nama: document.getElementById('sAn').value, tarif_tamu_malam: document.getElementById('sTamu').value,
+      email_reminder_aktif: document.getElementById('sEmOn').value, email_reminder_hari: document.getElementById('sEmHari').value,
+      email_subject: document.getElementById('sEmSubj').value, email_template_html: document.getElementById('sEmTpl').value
+    });
+    toast('Pengaturan disimpan.'); refreshOwner();
+  } catch (e) { toast(e.message); }
 }
 async function testEmail() { try { const r = await callApi('apiSendTestEmail', state.kodeKos, state.ownerPin); toast(r.pesan); } catch (e) { toast(e.message); } }
 async function savePrice(tipe) {
-  await callApi('apiUpdateRoomPrice', state.kodeKos, state.ownerPin, {
-    tipe_kamar: tipe, harga_3bln: document.getElementById('p3_' + tipe).value,
-    harga_6bln: document.getElementById('p6_' + tipe).value, harga_1thn: document.getElementById('p12_' + tipe).value
-  });
-  toast('Harga ' + tipe + ' diperbarui.'); refreshOwner();
+  try {
+    await callApi('apiUpdateRoomPrice', state.kodeKos, state.ownerPin, {
+      tipe_kamar: tipe, harga_3bln: document.getElementById('p3_' + tipe).value,
+      harga_6bln: document.getElementById('p6_' + tipe).value, harga_1thn: document.getElementById('p12_' + tipe).value
+    });
+    toast('Harga ' + tipe + ' diperbarui.'); refreshOwner();
+  } catch (e) { toast(e.message); }
 }
 async function changeOwnerPin() {
   try {
@@ -903,7 +707,7 @@ async function changeOwnerPin() {
 }
 
 // ============================================================
-// 4. SUPER ADMIN (Ubah PIN sendiri, tambah & reset PIN pemilik kos)
+// 4. SUPER ADMIN
 // ============================================================
 function openAdmin() { state.role = 'admin'; setNav([], '', ''); render(); }
 
@@ -912,7 +716,7 @@ function renderAdmin(main) {
     main.innerHTML = `
       <div class="card" style="max-width:480px;margin:0 auto;">
         <h2>Masuk Super Admin</h2>
-        <p class="helper">${state.apiUrl ? 'PIN Super Admin tersimpan ter-hash di Script Properties (tidak tertulis di kode.js).' : 'Mode Demo: klik langsung Masuk untuk mencoba panel Super Admin.'}</p>
+        <p class="helper">PIN Super Admin tersimpan ter-hash (SHA-256) di Script Properties Google Apps Script.</p>
         <label for="admPin">PIN Super Admin</label><input id="admPin" type="password" inputmode="numeric">
         <div class="btn-row"><button type="button" class="btn primary full" onclick="doAdminLogin()">Masuk Panel Admin</button></div>
       </div>`;
@@ -937,7 +741,7 @@ function renderAdmin(main) {
           <label>Nama Kos</label><input id="noNama">
           <label>Email Pemilik</label><input id="noEmail" type="email">
           <label>PIN Awal Pemilik (min 6 karakter)</label><input id="noPin" type="password" inputmode="numeric">
-          <div class="btn-row"><button type="button" class="btn primary" onclick="adminCreateOwner()">Tambah Kos</button></div>
+          <div class="btn-row"><button type="button" class="btn yellow" onclick="adminCreateOwner()">Tambah Kos</button></div>
         </div>
         <div class="card">
           <h3>Ganti PIN Super Admin</h3>
@@ -952,14 +756,16 @@ async function doAdminLogin() {
   try {
     const p = document.getElementById('admPin').value.trim();
     state.adminOwners = await callApi('apiAdminListOwners', p);
-    state.adminPin = p || 'DEMO';
+    state.adminPin = p;
     render();
   } catch (e) { toast(e.message); }
 }
 async function toggleOwner(kode, st) {
-  await callApi('apiAdminToggleOwner', state.adminPin, kode, st);
-  state.adminOwners = await callApi('apiAdminListOwners', state.adminPin);
-  render();
+  try {
+    await callApi('apiAdminToggleOwner', state.adminPin, kode, st);
+    state.adminOwners = await callApi('apiAdminListOwners', state.adminPin);
+    render();
+  } catch (e) { toast(e.message); }
 }
 async function adminCreateOwner() {
   try {
