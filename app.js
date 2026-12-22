@@ -540,6 +540,8 @@ function openEditOwner(kode) {
   if (!o) return;
   document.getElementById('editDialogBody').innerHTML = `
     <h2>Edit Pengelola (${esc(o.kode_kos)})</h2>
+    <label>Kode Kos</label><input id="eoKode" value="${esc(o.kode_kos)}">
+    <p class="helper" style="margin-top:4px;">Jika kode kos diganti, semua kamar & penghuni ikut dipindahkan ke kode baru.</p>
     <label>Nama Kos</label><input id="eoNama" value="${esc(o.nama_kos)}">
     <label>Alamat</label><input id="eoAlamat" value="${esc(o.alamat)}">
     <label>Email Pemilik</label><input id="eoEmail" value="${esc(o.email_pemilik)}">
@@ -549,6 +551,7 @@ function openEditOwner(kode) {
     </div>
     <label>Atas Nama</label><input id="eoAn" value="${esc(o.atas_nama)}">
     <label>Tarif Tamu/Malam (Rp)</label><input id="eoTamu" type="number" value="${o.tarif_tamu_malam || 0}">
+    <label>PIN Baru (opsional, min 6 karakter)</label><input id="eoNewPin" type="password" inputmode="numeric" placeholder="Kosongkan jika tidak diubah">
     <div class="dialog-actions">
       <button type="button" class="btn ghost" onclick="document.getElementById('editDialog').close()">Batal</button>
       <button type="button" class="btn primary" onclick="saveEditOwner('${esc(o.kode_kos)}')">Simpan Perubahan</button>
@@ -556,16 +559,24 @@ function openEditOwner(kode) {
   document.getElementById('editDialog').showModal();
 }
 
-async function saveEditOwner(kode) {
+async function saveEditOwner(oldKode) {
   try {
     const r = await callApi('apiAdminUpdateOwner', state.adminPin, {
-      kode_kos: kode, nama_kos: document.getElementById('eoNama').value, alamat: document.getElementById('eoAlamat').value,
-      email_pemilik: document.getElementById('eoEmail').value, nama_bank: document.getElementById('eoBank').value,
-      no_rekening: document.getElementById('eoRek').value, atas_nama: document.getElementById('eoAn').value,
-      tarif_tamu_malam: document.getElementById('eoTamu').value
+      old_kode_kos: oldKode,
+      kode_kos: document.getElementById('eoKode').value.trim().toUpperCase(),
+      nama_kos: document.getElementById('eoNama').value,
+      alamat: document.getElementById('eoAlamat').value,
+      email_pemilik: document.getElementById('eoEmail').value,
+      nama_bank: document.getElementById('eoBank').value,
+      no_rekening: document.getElementById('eoRek').value,
+      atas_nama: document.getElementById('eoAn').value,
+      tarif_tamu_malam: document.getElementById('eoTamu').value,
+      new_pin: document.getElementById('eoNewPin').value.trim()
     });
-    toast(r.pesan); document.getElementById('editDialog').close();
+    toast(r.pesan);
+    document.getElementById('editDialog').close();
     state.adminOwners = await callApi('apiAdminListOwners', state.adminPin);
+    state.adminTenants = await callApi('apiAdminListTenants', state.adminPin, '');
     render();
   } catch (e) { toast(e.message); }
 }
@@ -576,19 +587,21 @@ function openEditTenant(id) {
   document.getElementById('editDialogBody').innerHTML = `
     <h2>Edit Data Penghuni</h2>
     <div class="grid-2">
+      <div><label>Kode Kos</label><input id="etKode" value="${esc(t.kode_kos)}"></div>
+      <div><label>Nomor Kamar</label><input id="etKamar" value="${esc(t.nomor_kamar)}"></div>
       <div><label>Nama Lengkap</label><input id="etNama" value="${esc(t.nama_lengkap)}"></div>
       <div><label>Email</label><input id="etEmail" value="${esc(t.email)}"></div>
       <div><label>No. HP</label><input id="etHp" value="${esc(t.no_hp)}"></div>
-      <div><label>Nomor Kamar</label><input id="etKamar" value="${esc(t.nomor_kamar)}"></div>
+      <div><label>Status</label><select id="etStatus">${['Aktif','Menunggu ACC','Keluar'].map(s => `<option ${t.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
       <div><label>Nama Ortu</label><input id="etOrtu" value="${esc(t.nama_ortu)}"></div>
       <div><label>No. HP Ortu</label><input id="etHpOrtu" value="${esc(t.no_hp_ortu)}"></div>
       <div><label>Sistem Bayar</label><select id="etSistem">${['3bln','6bln','1thn'].map(s => `<option ${t.sistem_bayar===s?'selected':''}>${s}</option>`).join('')}</select></div>
-      <div><label>Status</label><select id="etStatus">${['Aktif','Menunggu ACC','Keluar'].map(s => `<option ${t.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
       <div><label>Tarif Terkunci</label><input id="etHarga" type="number" value="${t.locked_price || 0}"></div>
       <div><label>Jatuh Tempo</label><input id="etTempo" type="date" value="${esc(t.tgl_jatuh_tempo)}"></div>
+      <div><label>Plat Motor</label><input id="etPlat" value="${esc(t.plat_motor)}"></div>
     </div>
-    <label>Plat Motor</label><input id="etPlat" value="${esc(t.plat_motor)}">
     <label>Alamat Asal</label><textarea id="etAlamat">${esc(t.alamat_asal)}</textarea>
+    <label>PIN Baru (opsional, min 4 karakter)</label><input id="etNewPin" type="password" inputmode="numeric" placeholder="Kosongkan jika tidak diubah">
     <div class="dialog-actions">
       <button type="button" class="btn ghost" onclick="document.getElementById('editDialog').close()">Batal</button>
       <button type="button" class="btn primary" onclick="saveEditTenant('${esc(t.id_penghuni)}')">Simpan Perubahan</button>
@@ -599,18 +612,29 @@ function openEditTenant(id) {
 async function saveEditTenant(id) {
   try {
     const r = await callApi('apiAdminUpdateTenant', state.adminPin, {
-      id_penghuni: id, nama_lengkap: document.getElementById('etNama').value, email: document.getElementById('etEmail').value,
-      no_hp: document.getElementById('etHp').value, nomor_kamar: document.getElementById('etKamar').value,
-      nama_ortu: document.getElementById('etOrtu').value, no_hp_ortu: document.getElementById('etHpOrtu').value,
-      sistem_bayar: document.getElementById('etSistem').value, status: document.getElementById('etStatus').value,
-      locked_price: document.getElementById('etHarga').value, tgl_jatuh_tempo: document.getElementById('etTempo').value,
-      plat_motor: document.getElementById('etPlat').value, alamat_asal: document.getElementById('etAlamat').value
+      id_penghuni: id,
+      kode_kos: document.getElementById('etKode').value.trim().toUpperCase(),
+      nama_lengkap: document.getElementById('etNama').value,
+      email: document.getElementById('etEmail').value,
+      no_hp: document.getElementById('etHp').value,
+      nomor_kamar: document.getElementById('etKamar').value,
+      nama_ortu: document.getElementById('etOrtu').value,
+      no_hp_ortu: document.getElementById('etHpOrtu').value,
+      sistem_bayar: document.getElementById('etSistem').value,
+      status: document.getElementById('etStatus').value,
+      locked_price: document.getElementById('etHarga').value,
+      tgl_jatuh_tempo: document.getElementById('etTempo').value,
+      plat_motor: document.getElementById('etPlat').value,
+      alamat_asal: document.getElementById('etAlamat').value,
+      new_pin: document.getElementById('etNewPin').value.trim()
     });
-    toast(r.pesan); document.getElementById('editDialog').close();
+    toast(r.pesan);
+    document.getElementById('editDialog').close();
     state.adminTenants = await callApi('apiAdminListTenants', state.adminPin, '');
     render();
   } catch (e) { toast(e.message); }
 }
+
 
 async function toggleOwner(kode, st) { await callApi('apiAdminToggleOwner', state.adminPin, kode, st); state.adminOwners = await callApi('apiAdminListOwners', state.adminPin); render(); }
 async function adminCreateOwner() {
