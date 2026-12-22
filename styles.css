@@ -102,22 +102,44 @@ html, body {
 }
 
 /* Hero Banner Sesuai Referensi */
-.hero {
-  background:
-    linear-gradient(90deg, rgba(22, 68, 143, 0.96) 0%, rgba(29, 86, 179, 0.72) 48%, rgba(29, 86, 179, 0.12) 100%),
-    url('../hero-banner.jpg') right center / cover no-repeat;
-    border-radius: 18px;
-    padding: 24px 22px;
-    color: #fff;
-    margin-bottom: 16px;
-    box-shadow: var(--shadow-sm);
-    position: relative;
-    overflow: hidden;
+/* Hero Banner Desktop & Mobile */
+.hero-banner {
+  background-color: #1D56B3; /* warna cadangan saat gambar masih dimuat */
+  background-image:
+    linear-gradient(90deg, rgba(22, 68, 143, 0.96) 0%, rgba(29, 86, 179, 0.80) 48%, rgba(29, 86, 179, 0.15) 100%),
+    url('./hero-banner.jpg');
+  background-position: right center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  border-radius: 18px;
+  padding: 24px 20px;
+  color: #fff;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
+  min-height: 220px;
+}
 
+/* Khusus layar HP (mobile) */
+@media (max-width: 719px) {
+  .hero-banner {
+    background-image:
+      linear-gradient(180deg, rgba(22, 68, 143, 0.92) 0%, rgba(29, 86, 179, 0.72) 55%, rgba(29, 86, 179, 0.25) 100%),
+      url('./hero-banner.jpg');
+    background-position: 78% center; /* geser fokus agar ilustrasi perempuan tetap kelihatan */
+    padding: 22px 18px;
+    min-height: 240px;
+  }
 }
+
 @media (min-width: 720px) {
-  .hero-banner { padding: 30px 32px; }
+  .hero-banner {
+    padding: 32px 34px;
+    min-height: 245px;
+  }
 }
+
 .hero-pill {
   display: inline-block; padding: 4px 12px; border-radius: 999px;
   background: rgba(255, 255, 255, 0.16); color: #fff;
