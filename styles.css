@@ -104,8 +104,16 @@ html, body {
 /* Hero Banner Sesuai Referensi */
 .hero {
   background:
-    linear-gradient(90deg, rgba(29, 86, 179, 0.92) 0%, rgba(29, 86, 179, 0.65) 45%, rgba(29, 86, 179, 0.1) 100%),
-    url('hero-banner.jpg') right center / cover no-repeat;
+    linear-gradient(90deg, rgba(22, 68, 143, 0.96) 0%, rgba(29, 86, 179, 0.72) 48%, rgba(29, 86, 179, 0.12) 100%),
+    url('./hero-banner.jpg') right center / cover no-repeat;
+    border-radius: 18px;
+  padding: 24px 22px;
+  color: #fff;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
+
 }
 @media (min-width: 720px) {
   .hero-banner { padding: 30px 32px; }
