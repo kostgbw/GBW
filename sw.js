@@ -1,4 +1,4 @@
-const CACHE = 'kosmini-v3';
+const CACHE = 'kosmini-v6';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.json', './icon.png', './hero-banner.jpg'];
 
 self.addEventListener('install', e => {
