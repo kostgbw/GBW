@@ -125,7 +125,7 @@ function render() {
 function renderHome(main) {
   main.innerHTML = `
     <div class="hero-banner">
-      <div class="hero-pill">Portal Kos Produksi</div>
+      <div class="hero-pill">Portal KosGBW</div>
       <h1>Tempat nyaman untuk tinggal, belajar, dan beristirahat.</h1>
       <p>Cek ketersediaan kamar kosong atau masuk ke akun Anda.</p>
       <div class="hero-actions">
