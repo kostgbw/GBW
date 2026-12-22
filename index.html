@@ -20,9 +20,10 @@
   <a href="#main-content" class="skip-link">Langsung ke isi utama</a>
 
   <div class="shell">
+    <!-- Sidebar Desktop -->
     <aside class="sidebar" id="sidebar" aria-label="Menu navigasi">
-      <div class="brand-lockup">
-        <div class="brand-mark" aria-hidden="true">K</div>
+      <div class="brand-lockup" onclick="goHome()" style="cursor:pointer;">
+        <img src="icon.png" alt="Logo Kost GBW" class="brand-logo" onerror="this.style.display='none'">
         <div>
           <div class="brand-name" id="sideBrand">Kost GBW</div>
           <div class="brand-sub" id="sideSub">Griya Bangun Widadi</div>
@@ -30,19 +31,29 @@
       </div>
       <nav class="side-nav" id="sideNav"></nav>
       <div class="side-footer">
-        <span class="mode-badge" id="modeBadge">Produksi</span>
-        <button type="button" class="btn ghost full" onclick="goHome()">Ganti Peran</button>
+        <div class="status-dot-row">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="modeBadge">Produksi</span>
+        </div>
+        <button type="button" class="btn ghost full sm" onclick="goHome()">Ganti Peran</button>
       </div>
     </aside>
 
+    <!-- Kolom Utama -->
     <div class="main-col">
       <header class="topbar">
-        <div class="topbar-info">
-          <div class="topbar-title" id="topTitle">Kost Griya Bangun Widadi</div>
-          <div class="topbar-sub" id="topSub">Kelola kos dengan tenang dan jelas</div>
+        <div class="topbar-left">
+          <img src="icon.png" alt="Logo" class="brand-logo mobile-only" onclick="goHome()"
+            onerror="this.style.display='none'">
+          <div>
+            <div class="topbar-title" id="topTitle">Kost Griya Bangun Widadi</div>
+            <div class="topbar-sub" id="topSub">Kelola kos dengan tenang dan jelas</div>
+          </div>
         </div>
         <div class="topbar-actions">
-          <button type="button" class="btn ghost sm mobile-only" onclick="goHome()">Beranda</button>
+          <span class="kode-chip" id="topKodeChip" onclick="promptGantiKode()" title="Klik untuk ganti kode kos">
+            <span id="topKodeText">KOS-01</span>
+          </span>
         </div>
       </header>
 
@@ -50,7 +61,14 @@
     </div>
   </div>
 
-  <nav class="bottom-nav hidden" id="bottomNav" aria-label="Menu bawah"></nav>
+  <!-- Navigasi Bawah Mobile -->
+  <nav class="bottom-nav" id="bottomNav" aria-label="Menu bawah"></nav>
+
+  <!-- Dialog Edit Data (Dipakai Super Admin) -->
+  <dialog id="editDialog" class="dialog">
+    <div class="dialog-body" id="editDialogBody"></div>
+  </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="app.js"></script>
