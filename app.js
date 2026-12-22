@@ -1,4 +1,9 @@
-
+/**
+ * KosMini — Frontend PRODUKSI (Desktop & Mobile) untuk GitHub Pages
+ * Tanpa Mode Demo. Semua data langsung membaca & menulis ke Google Sheets via Google Apps Script Web App.
+ *
+ * Isi URL Web App Google Apps Script kamu di sini (atau lewat tombol "Koneksi API" di aplikasi):
+ */
 const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyAsNPSOWWayCR_OWb3muq_UJ2vCbQC5awogycDytvOjzQh892-8IMXjMHYcoAmJtyTXQ/exec';
 
 const API_URL_KEY = 'kosmini_api_url';
@@ -20,6 +25,24 @@ const state = {
 
 function rp(n) { return 'Rp' + Number(n || 0).toLocaleString('id-ID'); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function renderKtpPreview(url) {
+  if (!url) return '';
+  const safeUrl = esc(url);
+  const m = String(url).match(/\/d\/([a-zA-Z0-9_-]+)/) || String(url).match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (m && m[1]) {
+    const previewUrl = `https://drive.google.com/file/d/${m[1]}/preview`;
+    return `<div class="ktp-preview-wrap">
+      <div class="ktp-preview-head"><span>Dokumen KTP / SIM</span><a href="${safeUrl}" target="_blank" rel="noopener">Buka Penuh</a></div>
+      <iframe class="ktp-preview-frame" src="${previewUrl}" loading="lazy" title="Pratinjau KTP/SIM"></iframe>
+    </div>`;
+  }
+  return `<div class="ktp-preview-wrap">
+    <div class="ktp-preview-head"><span>Dokumen KTP / SIM</span><a href="${safeUrl}" target="_blank" rel="noopener">Buka Penuh</a></div>
+    <img class="ktp-preview-img" src="${safeUrl}" alt="Foto KTP/SIM" loading="lazy">
+  </div>`;
+}
+
 function toast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
@@ -175,7 +198,7 @@ function renderPublic(main) {
         <h3 style="margin:0;">${p.tipe_kamar}</h3>
         ${idx === 1 ? '<span class="pill warn">Populer</span>' : ''}
       </div>
-      <div class="big-number ${idx === 1 ? '' : 'blue'}" style="${idx === 1 ? 'color:var(--yellow);' : ''}">${rp(p.harga_3bln)}</div>
+      <div class="big-number ${idx === 1 ? '' : 'blue'}" style="${idx === 1 ? 'color:#fff;' : ''}">${rp(p.harga_3bln)}</div>
       <div class="helper">per 3 bulan</div>
       <hr class="divider">
       <div class="helper">6 bulan: <strong>${rp(p.harga_6bln)}</strong></div>
@@ -348,7 +371,7 @@ function renderTenant(main) {
       <div class="grid-2">
         <div class="card blue-band">
           <h3>Rekening Pembayaran</h3>
-          <div class="big-number" style="color:var(--yellow);margin:6px 0;">${kos.nama_bank} ${kos.no_rekening}</div>
+          <div class="big-number" style="color:#fff;margin:6px 0;">${kos.nama_bank} ${kos.no_rekening}</div>
           <div class="helper">Atas nama: <strong>${kos.atas_nama}</strong></div>
         </div>
         <div class="card">
@@ -476,7 +499,7 @@ function renderOwner(main) {
     const pendingP = d.payments.filter(p => p.status === 'Menunggu ACC').length;
     main.innerHTML = `
       <div class="grid-4" style="margin-bottom:18px;">
-        <div class="card tight blue-band"><div class="helper">Pemasukan Lunas</div><div class="big-number" style="color:var(--yellow);">${rp(pemasukan)}</div></div>
+        <div class="card tight blue-band"><div class="helper">Pemasukan Lunas</div><div class="big-number" style="color:#fff;">${rp(pemasukan)}</div></div>
         <div class="card tight"><div class="helper">Pengeluaran</div><div class="big-number danger">${rp(pengeluaran)}</div></div>
         <div class="card tight mint-band"><div class="helper">Laba Bersih</div><div class="big-number">${rp(pemasukan - pengeluaran)}</div></div>
         <div class="card tight"><div class="helper">Kamar Terisi</div><div class="big-number blue">${terisi} / ${d.rooms.length}</div></div>
@@ -527,7 +550,7 @@ function renderOwner(main) {
         <div class="helper">Jatuh tempo: <strong>${t.tgl_jatuh_tempo}</strong></div>
         <div class="helper">Tarif terkunci: <strong>${rp(t.locked_price)}</strong> (${t.sistem_bayar})</div>
         <div class="helper">Motor: ${t.plat_motor} | HP: ${t.no_hp}</div>
-        ${t.file_ktp_url ? `<div class="helper" style="margin-top:6px;"><a href="${t.file_ktp_url}" target="_blank" rel="noopener">Lihat Foto KTP / SIM</a></div>` : ''}
+        ${renderKtpPreview(t.file_ktp_url)}
         <div class="btn-row">
           ${t.status==='Menunggu ACC' ? `<button type="button" class="btn primary sm" onclick="accTenant('${t.id_penghuni}','acc')">ACC Penghuni</button><button type="button" class="btn danger sm" onclick="accTenant('${t.id_penghuni}','tolak')">Tolak</button>` : ''}
           ${t.status==='Aktif' ? `
