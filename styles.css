@@ -105,7 +105,7 @@ html, body {
 .hero {
   background:
     linear-gradient(90deg, rgba(29, 86, 179, 0.92) 0%, rgba(29, 86, 179, 0.65) 45%, rgba(29, 86, 179, 0.1) 100%),
-    url('./hero-banner.jpg') right center / cover no-repeat;
+    url('hero-banner.jpg') right center / cover no-repeat;
 }
 @media (min-width: 720px) {
   .hero-banner { padding: 30px 32px; }
