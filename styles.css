@@ -107,12 +107,12 @@ html, body {
     linear-gradient(90deg, rgba(22, 68, 143, 0.96) 0%, rgba(29, 86, 179, 0.72) 48%, rgba(29, 86, 179, 0.12) 100%),
     url('./hero-banner.jpg') right center / cover no-repeat;
     border-radius: 18px;
-  padding: 24px 22px;
-  color: #fff;
-  margin-bottom: 16px;
-  box-shadow: var(--shadow-sm);
-  position: relative;
-  overflow: hidden;
+    padding: 24px 22px;
+    color: #fff;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+    overflow: hidden;
 
 }
 @media (min-width: 720px) {
